@@ -1,0 +1,31 @@
+# Goodreads Scraper - Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# Web scraping
+beautifulsoup4>=4.12.0
+requests>=2.31.0
+lxml>=4.9.0
+
+# Selenium for JavaScript-rendered pages (reviews)
+selenium>=4.15.0
+webdriver-manager>=4.0.0
+
+# Data processing
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Image processing
+Pillow>=10.0.0
+
+# Progress bars
+tqdm>=4.66.0
+
+# Configuration and utilities
+python-dotenv>=1.0.0
+
+# Development dependencies (optional)
+# pytest>=7.4.0
+# pytest-cov>=4.1.0
+# black>=23.0.0
+# flake8>=6.0.0
+# mypy>=1.5.0
