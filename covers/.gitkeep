@@ -1,0 +1,2 @@
+# This file ensures the covers directory is tracked by git
+# Actual cover files should be ignored by .gitignore
