@@ -1,0 +1,19 @@
+# Sample Goodreads Book IDs for testing
+# Lines starting with # are ignored
+
+# Classic Literature
+1934       # The Great Gatsby
+18135      # Romeo and Juliet
+7624       # Lord of the Flies
+14935      # Sense and Sensibility
+5107       # The Catcher in the Rye
+
+# Science Fiction
+44767458   # Dune
+386162     # The Hitchhiker's Guide to the Galaxy
+13         # The Hitchhiker's Guide to the Galaxy (original)
+
+# Fantasy
+33         # The Lord of the Rings
+186074     # Harry Potter and the Philosopher's Stone
+2          # Harry Potter and the Order of the Phoenix
