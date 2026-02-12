@@ -1,33 +1,57 @@
-"""
-Goodreads Scraper Modern - A Python library for scraping book data from Goodreads.
+"""Goodreads Scraper Modern - Async book scraping library.
 
-This package provides tools for:
-- Scraping book metadata from Goodreads
+This package provides async tools for:
+- Scraping book metadata from multiple sources (Goodreads, LubimyCzytac.pl)
+- Unified search with automatic fallback across sources
 - Downloading book covers from Open Library and Google Books
 - Fetching book data via APIs
-- Exporting data to JSON and CSV formats
 
 Example:
-    >>> from src.scraper import GoodreadsScraper
-    >>> scraper = GoodreadsScraper()
-    >>> book = scraper.scrape_book(1934)
-    >>> print(book['title'])
+    >>> import asyncio
+    >>> from src.async_scrapers import UnifiedBookSearch
+    >>> async def search():
+    ...     async with UnifiedBookSearch() as search:
+    ...         result = await search.search_by_isbn("9780743273565")
+    ...         print(result.data['title'])
+    >>> asyncio.run(search())
 """
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"
 __author__ = "Goodreads Scraper Team"
 __license__ = "MIT"
 
-from .scraper import GoodreadsScraper
-from .cover_downloader import CoverDownloader
-from .api_client import OpenLibraryClient, GoogleBooksClient
+# Async scrapers (new)
+from .async_scrapers import (
+    BaseScraper,
+    ScrapingResult,
+    BookMetadata,
+    SearchStrategy,
+    GoodreadsScraper,
+    LubimyCzytacScraper,
+    GoogleBooksScraper,
+    OpenLibraryScraper,
+    UnifiedBookSearch,
+    BookSearchResult,
+    CoverDownloader,
+)
+
+# Utils
 from .utils import save_json, save_csv, validate_isbn, clean_text
 
 __all__ = [
+    # Async scrapers
+    "BaseScraper",
+    "ScrapingResult",
+    "BookMetadata",
+    "SearchStrategy",
     "GoodreadsScraper",
+    "LubimyCzytacScraper",
+    "GoogleBooksScraper",
+    "OpenLibraryScraper",
+    "UnifiedBookSearch",
+    "BookSearchResult",
     "CoverDownloader",
-    "OpenLibraryClient",
-    "GoogleBooksClient",
+    # Utils
     "save_json",
     "save_csv",
     "validate_isbn",

@@ -1,9 +1,13 @@
 """
-Examples for Goodreads Scraper.
+Example scripts for Goodreads Scraper (Async).
 
-This directory contains example scripts demonstrating various use cases:
-- example_basic.py: Basic single book scraping
-- example_batch.py: Batch scraping multiple books
-- example_covers.py: Cover API usage
-- sample_books.txt: Sample book IDs for testing
+These examples demonstrate how to use the async scraper:
+- example_basic: Basic usage with single book search
+- example_batch: Batch processing multiple books
+- example_covers: Working with cover downloads
+
+All examples use asyncio for async/await pattern.
 """
+
+# Examples are modules that should be run directly
+__all__ = []

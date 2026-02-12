@@ -1,19 +1,20 @@
-# Goodreads Scraper Modern
+# Goodreads Scraper Modern (Async)
 
-A modern, production-ready Python scraper for extracting book metadata and covers from Goodreads, with support for multiple cover sources and export formats.
+A modern, production-ready **async** Python scraper for extracting book metadata and covers from multiple sources, with automatic fallback and support for various export formats.
 
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## Features
 
-- **Book Metadata Scraping**: Extract title, author, ISBN, rating, description, genres, and more
-- **Cover Downloading**: Download book covers from Open Library and Google Books APIs
+- **Multi-Source Book Search**: Google Books, OpenLibrary, LubimyCzytac.pl, Goodreads
+- **Automatic Fallback**: If one source fails, automatically tries others
+- **Async/Await**: All operations are asynchronous for better performance
+- **Unified Search API**: Search across all sources with a single call
+- **Cover Downloading**: Download book covers from multiple sources
 - **Multiple Output Formats**: Export data as JSON or CSV
 - **Robust Error Handling**: Retry logic with exponential backoff
 - **Rate Limiting**: Configurable delays between requests
-- **Progress Tracking**: Visual progress bars for long operations
-- **CLI Interface**: Easy-to-use command-line interface
 
 ## Installation
 
@@ -36,30 +37,22 @@ pip install -r requirements.txt
 
 ## Quick Start
 
-### Scrape a Single Book
+### Search by ISBN (Multi-Source)
 
 ```bash
-python run.py --book-id 1934
+python run.py --search-isbn 9780743273565
 ```
 
-### Scrape with Cover Download
+### Search by Title
 
 ```bash
-python run.py --book-id 1934 --with-covers
+python run.py --search-title "The Great Gatsby" --author "Fitzgerald"
 ```
 
-### Scrape Multiple Books
+### Search All Sources and Compare
 
-Create a file `books.txt` with book IDs (one per line):
-```
-1934
-18135
-7624
-```
-
-Then run:
 ```bash
-python run.py --file books.txt --with-covers
+python run.py --search-all --isbn 9780743273565
 ```
 
 ### Download Cover Only
@@ -75,10 +68,12 @@ python run.py --cover-only --isbn 9780140449136
 ```
 python run.py [OPTIONS]
 
-Input Options:
-  --book-id, -b TEXT       Goodreads book ID to scrape
-  --file, -f TEXT          File containing book IDs (one per line)
-  --cover-only, -c         Download cover only (requires --isbn)
+Search Options:
+  --search-isbn TEXT       Search book by ISBN across all sources
+  --search-title TEXT      Search books by title
+  --search-all             Search all sources and return combined results
+  --author TEXT            Author name for title search
+  --sources TEXT [TEXT ...]  Preferred source order
 
 Cover Options:
   --isbn TEXT              ISBN for cover download
@@ -92,65 +87,82 @@ Output Options:
   --covers-dir DIRECTORY   Covers directory (default: ./covers)
 
 Scraping Options:
-  --delay FLOAT            Delay between requests in seconds (default: 2.0)
+  --delay FLOAT            Delay between requests in seconds (default: 0.5)
   --max-retries INTEGER    Maximum retries for failed requests (default: 3)
-  --max-review-pages INT   Maximum review pages to scrape (default: 10)
 
 Other Options:
-  --with-reviews           Also scrape reviews
   --quiet, -q              Suppress progress output
   --version, -v            Show version
 ```
 
-### Examples
-
-#### Scrape a book and save as CSV
-```bash
-python run.py --book-id 1934 --format csv
-```
-
-#### Scrape with custom output directory
-```bash
-python run.py --file books.txt --output ./my_data --with-covers
-```
-
-#### Download small covers from Google Books
-```bash
-python run.py --file books.txt --with-covers --cover-size S --cover-source google_books
-```
-
-## Python API
+### Python API
 
 You can also use the scraper programmatically:
 
 ```python
-from src.scraper import GoodreadsScraper
-from src.cover_downloader import CoverDownloader
+import asyncio
+from src.async_scrapers import UnifiedBookSearch, CoverDownloader
 
-# Initialize scraper
-scraper = GoodreadsScraper(delay=2.0)
+async def main():
+    # Search across all sources
+    async with UnifiedBookSearch() as search:
+        # Search by ISBN
+        result = await search.search_by_isbn("9780743273565")
+        if result.success:
+            print(f"Found: {result.data['title']}")
+            print(f"Author: {result.data['author']}")
+            print(f"Source: {result.source}")
+        
+        # Search by title
+        result = await search.search_by_title("Władca Pierścieni", author="Tolkien")
+        if result.success:
+            for book in result.results:
+                print(f"- {book['title']} by {book['author']}")
+        
+        # Search all sources and compare
+        results = await search.search_all_sources(isbn="9780743273565")
+        for source, data in results['sources'].items():
+            status = "✓" if data['success'] else "✗"
+            print(f"{status} {source}")
 
-# Scrape a single book
-book = scraper.scrape_book(1934)
-print(f"Title: {book['title']}")
-print(f"Author: {book['author']}")
-print(f"Rating: {book['rating']}")
+# Download covers
+async with CoverDownloader() as downloader:
+    cover_path = await downloader.download_cover("9780743273565", size='L')
+    print(f"Cover saved to: {cover_path}")
 
-# Download cover
-downloader = CoverDownloader()
-cover_path = downloader.download_cover(book['isbn13'], size='L')
-print(f"Cover saved to: {cover_path}")
-
-# Scrape multiple books
-book_ids = [1934, 18135, 7624]
-books = scraper.scrape_multiple_books(
-    book_ids,
-    output_dir='./data',
-    output_format='json',
-    with_covers=True,
-    cover_downloader=downloader
-)
+asyncio.run(main())
 ```
+
+### Using Individual Scrapers
+
+```python
+import asyncio
+from src.async_scrapers import GoogleBooksScraper, OpenLibraryScraper
+
+async def main():
+    # Google Books API
+    async with GoogleBooksScraper() as scraper:
+        result = await scraper.search_by_isbn("9780743273565")
+        if result.success:
+            print(result.data)
+    
+    # Open Library API
+    async with OpenLibraryScraper() as scraper:
+        result = await scraper.search_by_title("The Great Gatsby")
+        if result.success:
+            print(result.data)
+
+asyncio.run(main())
+```
+
+## Data Sources
+
+The scraper uses the following sources (in order of preference):
+
+1. **Google Books API** - Most reliable, good coverage
+2. **OpenLibrary API** - Open data, no rate limits
+3. **LubimyCzytac.pl** - Polish books (scraping)
+4. **Goodreads** - Last resort, may be blocked
 
 ## Output Data Structure
 
@@ -158,84 +170,66 @@ books = scraper.scrape_multiple_books(
 
 ```json
 {
-  "book_id": "1934",
-  "url": "https://www.goodreads.com/book/show/1934",
-  "scraped_at": "2024-01-15_10-30-00",
   "title": "The Great Gatsby",
   "author": "F. Scott Fitzgerald",
-  "description": "The story of the fabulously wealthy Jay Gatsby...",
-  "rating": 3.93,
-  "rating_count": 4256789,
-  "review_count": 98765,
-  "isbn": "0743273567",
+  "isbn": "9780743273565",
   "isbn13": "9780743273565",
-  "pages": 180,
+  "isbn10": "0743273567",
+  "description": "The story of the fabulously wealthy Jay Gatsby...",
+  "cover_url": "https://books.google.com/books/content?id=...",
+  "publication_year": 2004,
+  "page_count": 180,
+  "genre": "Fiction",
+  "language": "en",
   "publisher": "Scribner",
-  "publish_date": "September 30, 2004",
-  "first_publish_date": "April 10, 1925",
-  "genres": ["Classics", "Fiction", "Literature"],
-  "cover_url": "https://images.gr-assets.com/books/1490528560l/1934.jpg",
-  "series": null
+  "average_rating": 3.93,
+  "ratings_count": 4256789,
+  "source": "google_books",
+  "source_url": "https://books.google.com/books?id=...",
+  "source_id": "..."
 }
 ```
-
-### Cover Files
-
-Covers are saved as: `covers/{isbn}_{size}.jpg`
-
-Example: `covers/9780743273565_L.jpg`
-
-## Cover Sources
-
-### Open Library Covers API
-- **URL Pattern**: `https://covers.openlibrary.org/b/isbn/{ISBN}-{size}.jpg`
-- **Sizes**: S (~100px), M (~200px), L (~400px)
-- **No API key required**
-- **Rate limits**: Be respectful, use delays
-
-### Google Books API
-- **URL Pattern**: Via Google Books API
-- **Sizes**: Various (thumbnail, small, medium, large)
-- **API key optional** (higher rate limits with key)
-- **Documentation**: https://developers.google.com/books
 
 ## Project Structure
 
 ```
 goodreads-scraper-modern/
 ├── src/
-│   ├── __init__.py          # Package initialization
-│   ├── scraper.py           # Main Goodreads scraper
-│   ├── cover_downloader.py  # Cover download functionality
-│   ├── api_client.py        # API clients (Open Library, Google Books)
-│   └── utils.py             # Utility functions
-├── tests/
-│   ├── __init__.py
-│   └── test_scraper.py      # Unit tests
-├── examples/                # Usage examples
-├── data/                    # Output directory for scraped data
-├── covers/                  # Output directory for covers
-├── config.py                # Configuration settings
-├── run.py                   # CLI entry point
-├── requirements.txt         # Python dependencies
-├── README.md               # This file
-└── .gitignore              # Git ignore rules
+│   ├── __init__.py              # Package initialization
+│   ├── utils.py                 # Utility functions
+│   └── async_scrapers/          # Async scraper modules
+│       ├── __init__.py
+│       ├── base.py              # BaseScraper, BookMetadata, ScrapingResult
+│       ├── google_books_scraper.py
+│       ├── openlibrary_scraper.py
+│       ├── lubimyczytac_scraper.py
+│       ├── goodreads_scraper.py
+│       ├── unified_search.py    # UnifiedBookSearch
+│       └── cover_downloader.py
+├── examples/                    # Usage examples
+├── tests/                       # Test suite
+├── data/                        # Output directory
+├── covers/                      # Covers directory
+├── config.py                    # Configuration
+├── run.py                       # CLI entry point
+├── requirements.txt
+└── README.md
 ```
 
 ## Configuration
 
 Edit `config.py` to customize:
 
-- `DEFAULT_DELAY`: Delay between requests (default: 2.0s)
+- `DEFAULT_DELAY`: Delay between requests (default: 0.5s)
 - `MAX_RETRIES`: Maximum retry attempts (default: 3)
 - `DEFAULT_COVER_SIZE`: Default cover size (default: 'L')
 - `USER_AGENTS`: List of user agents for rotation
 
 ## Rate Limiting & Ethics
 
-This scraper includes built-in rate limiting to be respectful to Goodreads servers:
+This scraper includes built-in rate limiting:
 
-- Default 2-second delay between requests
+- Default 0.5-second delay between requests
 - Exponential backoff on failures
 - Randomized user agents
 - Configurable retry logic
@@ -244,108 +238,65 @@ This scraper includes built-in rate limiting to be respectful to Goodreads serve
 - Don't scrape too aggressively
 - Respect robots.txt
 - Consider using official APIs when available
-- This tool is for educational/personal use
-
-## Limitations
-
-- Goodreads may block or rate-limit excessive requests
-- Some data may require JavaScript rendering (limited support)
-- Review scraping is limited due to Goodreads' anti-scraping measures
-- Layout changes may break selectors (report issues!)
-
-## Troubleshooting
-
-### "403 Forbidden" errors
-- Increase delay: `--delay 5.0`
-- Check if your IP is blocked
-- Try using a different network
-
-### Covers not downloading
-- Verify ISBN is correct
-- Try different source: `--cover-source google_books`
-- Check if cover exists on Open Library/Google Books
-
-### Slow performance
-- Reduce delay if appropriate: `--delay 1.0`
-- Use smaller cover sizes: `--cover-size S`
-- Skip reviews: don't use `--with-reviews`
 
 ## Testing
 
-This project has **100% test coverage** with comprehensive test suite.
-
-### Quick Test Run
+Run tests:
 
 ```bash
 # Run all tests
 python -m pytest tests/
 
-# Run with coverage (requires 100%)
-python -m pytest tests/ --cov=src --cov=run --cov-fail-under=100
+# Run with coverage
+python -m pytest tests/ --cov=src --cov-report=html
 
 # Using Makefile
-make test-cov
+make test
 ```
 
-### Test Statistics
+## Migration from v2.x
 
-- **Test Files**: 7
-- **Total Test Lines**: ~3,249
-- **Coverage Target**: 100%
-- **Test Framework**: pytest
+The v3.0 introduces async/await pattern. If you were using the old synchronous API:
 
-### Test Files
+**Old (v2.x):**
+```python
+from src.scraper import GoodreadsScraper
 
-- `tests/test_utils.py` - Utility functions (567 lines)
-- `tests/test_api_client.py` - API clients (470 lines)
-- `tests/test_cover_downloader.py` - Cover downloading (470 lines)
-- `tests/test_scraper.py` - Main scraper (846 lines)
-- `tests/test_run.py` - CLI interface (542 lines)
-- `tests/test_examples.py` - Example scripts (160 lines)
+scraper = GoodreadsScraper()
+book = scraper.scrape_book(1934)
+```
 
-### Documentation
+**New (v3.0):**
+```python
+import asyncio
+from src.async_scrapers import UnifiedBookSearch
 
-- [TESTING.md](TESTING.md) - Detailed testing guide
-- [COVERAGE_SUMMARY.md](COVERAGE_SUMMARY.md) - Coverage breakdown
+async def main():
+    async with UnifiedBookSearch() as search:
+        result = await search.search_by_isbn("9780743273565")
+        book = result.data
 
-### CI/CD
-
-Tests run automatically on every push and pull request via GitHub Actions.
-
-[![Tests](https://github.com/yourusername/goodreads-scraper-modern/actions/workflows/tests.yml/badge.svg)](https://github.com/yourusername/goodreads-scraper-modern/actions)
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+asyncio.run(main())
+```
 
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## Disclaimer
-
-This tool is for educational and personal use only. Please respect Goodreads' Terms of Service and robots.txt. The authors are not responsible for any misuse of this tool.
-
-## Acknowledgments
-
-- [Open Library](https://openlibrary.org/) for their free Covers API
-- [Google Books](https://books.google.com/) for their API
-- [BeautifulSoup](https://www.crummy.com/software/BeautifulSoup/) for HTML parsing
-
 ## Changelog
 
+### v3.0.0 (2024)
+- Complete rewrite with async/await pattern
+- Multi-source search with automatic fallback
+- New scrapers: Google Books, OpenLibrary, LubimyCzytac.pl
+- UnifiedBookSearch for seamless source switching
+- Improved performance with concurrent requests
+
 ### v2.0.0 (2024)
-- Complete rewrite with modern Python practices
-- Added cover downloading from multiple sources
-- Improved error handling and retry logic
-- Added CLI interface
-- Added comprehensive tests
-- Type hints throughout
+- Original synchronous version
+- Goodreads scraping
+- Cover downloading from Open Library and Google Books
 
 ---
 
-**Note**: Goodreads layout changes may require selector updates. If scraping fails, please check for updates or report an issue.
+**Note**: Source websites may change their layout which could break scraping. If you encounter issues, please check for updates or report an issue.

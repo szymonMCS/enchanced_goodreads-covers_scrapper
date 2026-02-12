@@ -61,8 +61,13 @@ htmlcov/
 coverage.xml
 
 # Test files and directories
-tests/
-pytest.ini
+.pytest_cache/
+.coverage
+htmlcov/
+tests/test_data/
+tests/test_covers/
+
+# Development files
 requirements-dev.txt
 TESTING.md
 COVERAGE_SUMMARY.md

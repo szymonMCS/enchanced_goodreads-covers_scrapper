@@ -22,6 +22,7 @@ OPEN_LIBRARY_API_URL = "https://openlibrary.org/api/books"
 OPEN_LIBRARY_WORKS_URL = "https://openlibrary.org/works"
 GOOGLE_BOOKS_API_URL = "https://www.googleapis.com/books/v1/volumes"
 GOODREADS_BASE_URL = "https://www.goodreads.com"
+LUBIMYCZYTAC_BASE_URL = "https://lubimyczytac.pl"
 
 # User Agents for rotation
 USER_AGENTS = [
@@ -33,7 +34,7 @@ USER_AGENTS = [
 ]
 
 # Request settings
-DEFAULT_DELAY = 2.0  # seconds between requests
+DEFAULT_DELAY = 0.5  # seconds between requests (async is faster)
 MAX_RETRIES = 3
 BACKOFF_FACTOR = 2.0  # exponential backoff multiplier
 REQUEST_TIMEOUT = 30  # seconds
@@ -46,9 +47,13 @@ COVER_SIZES = {
 }
 DEFAULT_COVER_SIZE = "L"
 
-# Review scraping settings
-DEFAULT_MAX_REVIEW_PAGES = 10
-REVIEWS_PER_PAGE = 30
+# Source priority for unified search
+DEFAULT_SOURCE_PRIORITY = [
+    "google_books",
+    "openlibrary",
+    "lubimyczytac",
+    "goodreads",
+]
 
 # Output formats
 SUPPORTED_FORMATS = ["json", "csv"]
@@ -62,3 +67,6 @@ LOG_FILE = BASE_DIR / "scraper.log"
 # Rate limiting
 RATE_LIMIT_REQUESTS = 30  # requests per minute
 RATE_LIMIT_WINDOW = 60  # seconds
+
+# Async settings
+ASYNC_MAX_CONCURRENT = 5  # max concurrent downloads

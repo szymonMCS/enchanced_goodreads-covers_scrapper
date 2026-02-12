@@ -1,18 +1,17 @@
 # Goodreads Scraper - Python Dependencies
 # Install with: pip install -r requirements.txt
 
-# Web scraping
+# Web scraping (async)
+aiohttp>=3.9.0
+aiosignal>=1.3.0
+async-timeout>=4.0.0
+frozenlist>=1.4.0
+multidict>=6.0.0
+yarl>=1.9.0
+
+# HTML parsing
 beautifulsoup4>=4.12.0
-requests>=2.31.0
 lxml>=4.9.0
-
-# Selenium for JavaScript-rendered pages (reviews)
-selenium>=4.15.0
-webdriver-manager>=4.0.0
-
-# Data processing
-pandas>=2.0.0
-numpy>=1.24.0
 
 # Image processing
 Pillow>=10.0.0
@@ -26,6 +25,7 @@ python-dotenv>=1.0.0
 # Development dependencies (optional)
 # pytest>=7.4.0
 # pytest-cov>=4.1.0
+# pytest-asyncio>=0.21.0
 # black>=23.0.0
 # flake8>=6.0.0
 # mypy>=1.5.0

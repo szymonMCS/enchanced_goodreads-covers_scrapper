@@ -1,3 +1,3 @@
 """
-Tests for Goodreads Scraper.
+Tests package for Goodreads Scraper.
 """
