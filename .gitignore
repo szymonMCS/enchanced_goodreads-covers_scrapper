@@ -58,6 +58,17 @@ scraper.log
 htmlcov/
 .tox/
 .nox/
+coverage.xml
+
+# Test files and directories
+tests/
+pytest.ini
+requirements-dev.txt
+TESTING.md
+COVERAGE_SUMMARY.md
+Makefile
+scripts/
+.github/
 
 # Temporary files
 tmp/
